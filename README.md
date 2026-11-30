@@ -21,7 +21,9 @@ Programa para preparar pastas de entrega de projetos e organizar documentos.
     variante; `NVC00410A-DE-001` → só esse arquivo. A estrutura de pastas é mantida e as
     regras de tipo continuam valendo. Itens que não levam nenhum arquivo (formato
     inválido, não encontrados ou fora dos tipos) aparecem na análise e, ao executar, a
-    confirmação pergunta se deseja continuar sem eles.
+    confirmação pergunta se deseja continuar sem eles. Quando um item não é encontrado,
+    o aviso sugere os arquivos de nome parecido que só diferem na variante, por exemplo
+    "parecido: NVC00138/A/NVC00138-DE-002.pdf (sem a variante A)".
   - **Adicionar a uma pasta existente** (opção *Destino*): em vez de criar uma pasta
     nova, os PDFs entram numa entrega já começada, apontada em *Salvar em* — útil para
     acrescentar NVCs depois. As subpastas que faltarem são criadas. PDFs que **já
@@ -31,6 +33,19 @@ Programa para preparar pastas de entrega de projetos e organizar documentos.
     estava lá é apagado. O relatório de convertidos acumula as execuções.
   **A pasta base nunca é alterada.** Clique em *Analisar* para ver a prévia e em
   *Executar fluxo* para criar a pasta (ou adicionar à existente).
+- **Verificar**: cole a lista de documentos de uma entrega (separados por vírgula, ponto e
+  vírgula ou um por linha) e escolha a pasta; o programa procura, inclusive nas subpastas,
+  o **PDF** de cada documento e mostra *Presente* / *Faltando* e onde está. Documento com
+  extensão procura o PDF de mesmo nome (`NVC00741A-DE-002.DWG` → `NVC00741A-DE-002.pdf`).
+  Só PDFs contam (outros formatos, como .zip ou .DWG, são ignorados). Quando falta, a
+  coluna *Observação* avisa se há um PDF de nome parecido que só difere na variante
+  ("NVC00138-DE-002.pdf (sem a variante A)").
+  Em *Tipos verificados* escolha quais tipos conferir (DE, LI, LD…, como no Fluxo; vazio =
+  todos); documentos de outros tipos aparecem como *Ignorado*. A coluna *Status* vem
+  primeiro. Acima da tabela: *Mostrar* (presentes/faltando/ignorados), *Tipos* (marque
+  quais tipos aparecem) e a pesquisa pelo documento.
+  *Copiar faltando* copia a lista do que falta, pronta para colar no Fluxo de entrega.
+  Nada é gravado na pasta verificada.
 - **Converter**: converte todos os Word/Excel de uma pasta para PDF.
 - **Limpeza**: envia à Lixeira arquivos ou pastas (9 modos, com prévia e confirmação).
 - **Copiar por código**: copia arquivos `NVC…` para `NVCxxx/variante/<nome>`.

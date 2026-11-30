@@ -379,6 +379,10 @@
    'C:\\Users\\PedroBorinSalvestro\\Documents\\Slave '
    'Office\\gerenciador\\gui\\aba_relatorios.py',
    'PYMODULE'),
+  ('gerenciador.gui.aba_verificacao',
+   'C:\\Users\\PedroBorinSalvestro\\Documents\\Slave '
+   'Office\\gerenciador\\gui\\aba_verificacao.py',
+   'PYMODULE'),
   ('gerenciador.gui.app',
    'C:\\Users\\PedroBorinSalvestro\\Documents\\Slave '
    'Office\\gerenciador\\gui\\app.py',
@@ -443,9 +447,17 @@
    'C:\\Users\\PedroBorinSalvestro\\Documents\\Slave '
    'Office\\gerenciador\\nucleo\\limpeza.py',
    'PYMODULE'),
+  ('gerenciador.nucleo.parecidos',
+   'C:\\Users\\PedroBorinSalvestro\\Documents\\Slave '
+   'Office\\gerenciador\\nucleo\\parecidos.py',
+   'PYMODULE'),
   ('gerenciador.nucleo.relatorios',
    'C:\\Users\\PedroBorinSalvestro\\Documents\\Slave '
    'Office\\gerenciador\\nucleo\\relatorios.py',
+   'PYMODULE'),
+  ('gerenciador.nucleo.verificacao',
+   'C:\\Users\\PedroBorinSalvestro\\Documents\\Slave '
+   'Office\\gerenciador\\nucleo\\verificacao.py',
    'PYMODULE'),
   ('getopt',
    'C:\\Users\\PedroBorinSalvestro\\AppData\\Local\\Python\\pythoncore-3.14-64\\Lib\\getopt.py',

@@ -8,6 +8,53 @@ from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableView
 
 COR_ERRO = QColor("#c62828")
 COR_OK = QColor("#2e7d32")
+COR_NEUTRA = QColor("#757575")
+
+
+class _ProxyFiltros(QSortFilterProxyModel):
+    """Filtro geral do Qt + filtros próprios por coluna (todos precisam casar):
+    texto ("contém") ou conjunto de valores permitidos (igual a um deles)."""
+
+    def __init__(self, pai=None):
+        super().__init__(pai)
+        self._por_coluna: dict[int, str] = {}
+        self._valores: dict[int, frozenset[str]] = {}
+
+    def _mudar(self, alterar) -> None:
+        novo = hasattr(self, "beginFilterChange")  # Qt 6.10+; invalidateFilter é obsoleto
+        if novo:
+            self.beginFilterChange()
+        alterar()
+        if novo:
+            self.endFilterChange(QSortFilterProxyModel.Direction.Rows)
+        else:
+            self.invalidateFilter()
+
+    def definir_filtro_coluna(self, coluna: int, texto: str) -> None:
+        texto = texto.strip().casefold()
+        if texto:
+            self._mudar(lambda: self._por_coluna.__setitem__(coluna, texto))
+        else:
+            self._mudar(lambda: self._por_coluna.pop(coluna, None))
+
+    def definir_filtro_valores(self, coluna: int, valores: frozenset[str] | None) -> None:
+        if valores is None:
+            self._mudar(lambda: self._valores.pop(coluna, None))
+        else:
+            self._mudar(lambda: self._valores.__setitem__(coluna, frozenset(valores)))
+
+    def filterAcceptsRow(self, linha, pai) -> bool:  # noqa: N802 (API do Qt)
+        if not super().filterAcceptsRow(linha, pai):
+            return False
+        fonte = self.sourceModel()
+        for coluna, texto in self._por_coluna.items():
+            valor = fonte.index(linha, coluna, pai).data() or ""
+            if texto not in str(valor).casefold():
+                return False
+        for coluna, valores in self._valores.items():
+            if (fonte.index(linha, coluna, pai).data() or "") not in valores:
+                return False
+        return True
 
 
 class TabelaItens(QTableView):
@@ -19,7 +66,7 @@ class TabelaItens(QTableView):
         self._dados: list[object] = []
         self._fonte = QStandardItemModel(0, len(colunas) + 1, self)
         self._fonte.setHorizontalHeaderLabels([*colunas, "Status"])
-        self._proxy = QSortFilterProxyModel(self)
+        self._proxy = _ProxyFiltros(self)
         self._proxy.setSourceModel(self._fonte)
         self._proxy.setFilterKeyColumn(-1)
         self._proxy.setFilterCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
@@ -101,10 +148,11 @@ class TabelaItens(QTableView):
         item.setCheckable(False)
         item.setData(None, Qt.ItemDataRole.CheckStateRole)
 
-    def definir_status(self, indice: int, texto: str, erro: bool = False) -> None:
+    def definir_status(self, indice: int, texto: str, erro: bool = False,
+                       neutro: bool = False) -> None:
         item = self._fonte.item(indice, self.coluna_status)
         item.setText(texto)
-        item.setForeground(QBrush(COR_ERRO if erro else COR_OK))
+        item.setForeground(QBrush(COR_NEUTRA if neutro else COR_ERRO if erro else COR_OK))
 
     def status(self, indice: int) -> str:
         return self._fonte.item(indice, self.coluna_status).text()
@@ -116,6 +164,14 @@ class TabelaItens(QTableView):
     def filtrar(self, texto: str) -> None:
         self._proxy.setFilterKeyColumn(-1)
         self._proxy.setFilterFixedString(texto)
+
+    def definir_filtro_coluna(self, coluna: int, texto: str) -> None:
+        """Filtro de texto ("contém") da coluna; soma-se aos outros filtros."""
+        self._proxy.definir_filtro_coluna(coluna, texto)
+
+    def definir_filtro_valores(self, coluna: int, valores: frozenset[str] | None) -> None:
+        """Mostra só as linhas cujo valor na coluna está em `valores` (None = todas)."""
+        self._proxy.definir_filtro_valores(coluna, valores)
 
     def filtrar_coluna(self, coluna: int, texto: str) -> None:
         self._proxy.setFilterKeyColumn(coluna if texto else -1)

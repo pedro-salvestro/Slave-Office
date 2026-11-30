@@ -11,7 +11,7 @@ def test_janela_tem_abas_na_ordem(qtbot, config_temp):
     j = JanelaPrincipal(config_temp)
     qtbot.addWidget(j)
     assert [j.abas.tabText(i) for i in range(j.abas.count())] == [
-        "Fluxo de entrega", "Converter", "Limpeza", "Copiar por código", "Relatórios"]
+        "Fluxo de entrega", "Verificar", "Converter", "Limpeza", "Copiar por código", "Relatórios"]
 
 
 def test_opcao_relatorios_persiste(qtbot, config_temp):

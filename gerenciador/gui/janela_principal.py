@@ -11,10 +11,11 @@ from .aba_copia import AbaCopia
 from .aba_fluxo import AbaFluxo
 from .aba_limpeza import AbaLimpeza
 from .aba_relatorios import AbaRelatorios
+from .aba_verificacao import AbaVerificacao
 from .configuracoes import Configuracoes
 from .trabalhador import aguardar_todos, trabalhadores_ativos
 
-TITULOS_ABAS = ("Fluxo de entrega", "Converter", "Limpeza", "Copiar por código", "Relatórios")
+TITULOS_ABAS = ("Fluxo de entrega", "Verificar", "Converter", "Limpeza", "Copiar por código", "Relatórios")
 
 
 def _marca(disponivel: bool) -> str:
@@ -50,6 +51,7 @@ class JanelaPrincipal(QMainWindow):
     def _criar_abas(self) -> list[QWidget]:
         return [
             AbaFluxo(self.configuracoes, self.relatorio),
+            AbaVerificacao(self.configuracoes),
             AbaConversao(self.configuracoes, self.relatorio),
             AbaLimpeza(self.configuracoes, self.relatorio),
             AbaCopia(self.configuracoes),

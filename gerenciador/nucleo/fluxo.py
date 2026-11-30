@@ -25,6 +25,7 @@ from .conversao import (
 )
 from .copia import validar_nome_pasta
 from .erros import ErroValidacao
+from .parecidos import IndiceParecidos, nome_efetivo
 from .espaco import EspacoTrabalho
 from .relatorios import CABECALHO_IGNORADOS, Relatorio
 
@@ -37,6 +38,8 @@ PREFIXO_TEMPORARIA = ".pdf_entrega_"
 # NVC no começo do nome do arquivo: NVC00410A-DE-001 -> ("00410", "A").
 _NVC_ARQUIVO = re.compile(r"NVC(\d+)([A-Z]?)(?![A-Z0-9])", re.IGNORECASE)
 _NVC_SELECAO = re.compile(r"NVC(\d+)([A-Z]?)", re.IGNORECASE)
+# Código de tipo (só letras) digitado com zero no lugar da letra O: -F0-002 -> -FO-002.
+_TIPO_COM_ZERO = re.compile(r"(?<=-)([a-z]0|0[a-z])(?=-\d)", re.IGNORECASE)
 
 ChaveSelecao = tuple[str, str, str]  # ("nvc", dígitos, variante) | ("arquivo", nome, "")
 
@@ -73,15 +76,20 @@ def _chave_selecao(item: str) -> ChaveSelecao | None:
     if nvc:
         return "nvc", nvc.group(1), nvc.group(2).upper()
     if _NVC_SELECAO.match(item):
-        return "arquivo", item.casefold(), ""
+        nome = _TIPO_COM_ZERO.sub(lambda m: m.group(1).replace("0", "o"), item)
+        return "arquivo", nome.casefold(), ""
     return None
 
 
 def _casa(chave: ChaveSelecao, caminho: Path) -> bool:
+    """Arquivo sem variante no nome dentro de NVC…/A/ vale como variante A:
+    NVC00842/A/NVC00842-DE-001.PDF casa com NVC00842A e com NVC00842A-DE-001."""
     tipo, valor, variante = chave
+    efetivo = nome_efetivo(caminho)
     if tipo == "arquivo":
-        return valor in (caminho.name.casefold(), caminho.stem.casefold())
-    achado = _NVC_ARQUIVO.match(caminho.stem)
+        return valor in (caminho.name.casefold(), caminho.stem.casefold(),
+                         efetivo.casefold(), (efetivo + caminho.suffix).casefold())
+    achado = _NVC_ARQUIVO.match(efetivo)
     return (achado is not None and achado.group(1) == valor
             and (not variante or achado.group(2).upper() == variante))
 
@@ -211,7 +219,9 @@ def planejar_fluxo(p: ParametrosFluxo) -> PlanoFluxo:
     achados: dict[str, list[ItemFluxo]] = {item: [] for item, _ in validas}
 
     itens = []
+    parecidos = IndiceParecidos(espaco.relativo)
     for origem in listar_arquivos(espaco):
+        parecidos.adicionar(origem)
         casados = [item for item, chave in validas if _casa(chave, origem)]
         if p.selecao and not casados:
             acao, motivo = IGNORAR, FORA_DA_LISTA
@@ -228,7 +238,13 @@ def planejar_fluxo(p: ParametrosFluxo) -> PlanoFluxo:
         if chave is None:
             problemas.append((item, "formato inválido"))
         elif not achados[item]:
-            problemas.append((item, "não encontrado na pasta base"))
+            tipo, valor, variante = chave
+            sugestoes = (parecidos.do_nvc(valor, variante) if tipo == "nvc"
+                         else parecidos.do_documento(valor))
+            motivo = "não encontrado na pasta base"
+            if sugestoes:
+                motivo += "; parecido: " + ", ".join(sugestoes)
+            problemas.append((item, motivo))
         elif all(i.acao == IGNORAR for i in achados[item]):
             motivos = dict.fromkeys(i.motivo for i in achados[item])
             problemas.append((item, "; ".join(motivos)))

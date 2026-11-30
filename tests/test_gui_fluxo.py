@@ -283,3 +283,19 @@ def test_salvar_em_separado_por_modo(qtbot, config_temp, tmp_path):
     qtbot.addWidget(outra)
     assert outra.opcao_existente.isChecked()
     assert outra.seletor_destino.campo.text() == str(entrega)
+
+
+def test_item_nao_encontrado_sugere_parecido(qtbot, aba, tmp_path, monkeypatch):
+    criar(tmp_path, "obra/NVC00138/A/NVC00138A-DE-001.pdf", "obra/NVC00138-DE-002.pdf")
+    base = tmp_path / "obra"
+    textos = sim_capturando(monkeypatch)
+    preparar(aba, base)
+    aba.campo_selecao.setPlainText("NVC00138A-DE-001\nNVC00138A-DE-002")
+    analisar(qtbot, aba)
+    esperado = ("NVC00138A-DE-002 (não encontrado na pasta base; parecido: "
+                "NVC00138-DE-002.pdf (sem a variante A))")
+    assert esperado in aba.rotulo_resumo.text()
+    aba.botao_executar.click()
+    qtbot.waitUntil(lambda: aba.botao_abrir_pasta.isEnabled(), timeout=10000)
+    assert ("NVC00138A-DE-002 — não encontrado na pasta base; parecido: "
+            "NVC00138-DE-002.pdf (sem a variante A)") in textos[0]
